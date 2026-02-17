@@ -44,7 +44,8 @@
     "alternatives": [3006, 3007, 3008]
   },
   "health": {
-    "endpoint": "/",
+    "endpoint": "/health",
     "timeout": 5000
-  }
+  },
+  "autoStart": true
 }

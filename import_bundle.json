@@ -35,5 +35,8 @@
   "requested_port": 3005,
   "auto_assign_port": false,
   "auto_create_db": false,
-  "meta": {}
+  "autoStart": true,
+  "meta": {
+    "autoStart": true
+  }
 }
