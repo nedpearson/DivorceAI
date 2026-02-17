@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+data/*.db
+uploads/*
+!uploads/.gitkeep
+reports/*
+!reports/.gitkeep
+.claude/*
+!.claude/settings.json
+!.claude/hooks/
+.claude/hooks/*
+!.claude/hooks/session-start.sh
+*.zip

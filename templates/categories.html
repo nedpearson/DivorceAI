@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divorce Ledger AI - Categories</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; }
+        .nav { background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 24px; display: flex; align-items: center; gap: 24px; }
+        .nav h1 { font-size: 18px; color: #58a6ff; }
+        .nav a { color: #8b949e; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 6px; }
+        .nav a:hover, .nav a.active { color: #c9d1d9; background: #21262d; }
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+        .section { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .section h2 { font-size: 16px; margin-bottom: 16px; }
+        .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 10px; }
+        .cat-item { padding: 10px 14px; border-radius: 6px; background: #0d1117; border: 1px solid #21262d; font-size: 13px; display: flex; align-items: center; gap: 8px; }
+        .cat-dot { width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0; }
+        table { width: 100%; border-collapse: collapse; background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+        th { background: #21262d; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; color: #8b949e; }
+        td { padding: 10px 12px; border-top: 1px solid #21262d; font-size: 13px; }
+        button.primary { background: #238636; color: white; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; margin-bottom: 16px; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <h1>Divorce Ledger AI</h1>
+        <a href="/">Dashboard</a>
+        <a href="/transactions">Transactions</a>
+        <a href="/upload">Upload</a>
+        <a href="/assets">Assets</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/categories" class="active">Categories</a>
+        <a href="/documents">Documents</a>
+    </nav>
+    <div class="container">
+        <div class="section">
+            <h2>Categories</h2>
+            <div class="cat-grid" id="categories"></div>
+        </div>
+        <div class="section">
+            <h2>Categorization Rules</h2>
+            <button class="primary" onclick="recategorize()">Re-run Auto-categorization</button>
+            <table>
+                <thead><tr><th>Pattern</th><th>Category</th><th>Marital</th><th>Separate</th><th>Dissipation</th><th>Priority</th></tr></thead>
+                <tbody id="rules-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+    <script>
+        async function loadCategories() {
+            const [catRes, rulesRes] = await Promise.all([fetch('/api/categories'), fetch('/api/categories/rules')]);
+            const categories = await catRes.json();
+            const rules = await rulesRes.json();
+
+            document.getElementById('categories').innerHTML = categories.map(c =>
+                `<div class="cat-item"><span class="cat-dot" style="background:${c.color}"></span>${c.name}</div>`
+            ).join('');
+
+            document.getElementById('rules-tbody').innerHTML = rules.map(r =>
+                `<tr><td>${r.pattern}</td><td>${r.category}</td><td>${r.is_marital?'Yes':''}</td><td>${r.is_separate?'Yes':''}</td><td>${r.is_dissipation?'Yes':''}</td><td>${r.priority}</td></tr>`
+            ).join('');
+        }
+        async function recategorize() {
+            const res = await fetch('/api/categories/recategorize', {method:'POST'});
+            const data = await res.json();
+            alert('Updated ' + data.updated + ' transactions');
+        }
+        loadCategories();
+    </script>
+</body>
+</html>

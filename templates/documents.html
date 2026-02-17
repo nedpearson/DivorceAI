@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divorce Ledger AI - Documents</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; }
+        .nav { background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 24px; display: flex; align-items: center; gap: 24px; }
+        .nav h1 { font-size: 18px; color: #58a6ff; }
+        .nav a { color: #8b949e; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 6px; }
+        .nav a:hover, .nav a.active { color: #c9d1d9; background: #21262d; }
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+        table { width: 100%; border-collapse: collapse; background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+        th { background: #21262d; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; color: #8b949e; }
+        td { padding: 10px 12px; border-top: 1px solid #21262d; font-size: 13px; }
+        tr:hover { background: #1c2128; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <h1>Divorce Ledger AI</h1>
+        <a href="/">Dashboard</a>
+        <a href="/transactions">Transactions</a>
+        <a href="/upload">Upload</a>
+        <a href="/assets">Assets</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/categories">Categories</a>
+        <a href="/documents" class="active">Documents</a>
+    </nav>
+    <div class="container">
+        <table>
+            <thead><tr><th>Filename</th><th>Type</th><th>Category</th><th>Account</th><th>Upload Date</th></tr></thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </div>
+    <script>
+        async function loadDocuments() {
+            const res = await fetch('/api/documents');
+            const docs = await res.json();
+            document.getElementById('tbody').innerHTML = docs.length === 0
+                ? '<tr><td colspan="5" style="text-align:center;color:#8b949e;">No documents uploaded yet. Go to Upload to add financial statements.</td></tr>'
+                : docs.map(d => `<tr><td>${d.filename}</td><td>${d.file_type}</td><td>${d.doc_category||''}</td><td>${d.account_name||''}</td><td>${d.upload_date||''}</td></tr>`).join('');
+        }
+        loadDocuments();
+    </script>
+</body>
+</html>

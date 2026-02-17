@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divorce Ledger AI - Upload</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; }
+        .nav { background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 24px; display: flex; align-items: center; gap: 24px; }
+        .nav h1 { font-size: 18px; color: #58a6ff; }
+        .nav a { color: #8b949e; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 6px; }
+        .nav a:hover, .nav a.active { color: #c9d1d9; background: #21262d; }
+        .container { max-width: 800px; margin: 24px auto; padding: 0 24px; }
+        .upload-zone { background: #161b22; border: 2px dashed #30363d; border-radius: 12px; padding: 48px; text-align: center; cursor: pointer; transition: all 0.2s; }
+        .upload-zone:hover { border-color: #58a6ff; background: #1c2128; }
+        .upload-zone h2 { color: #58a6ff; margin-bottom: 8px; }
+        .upload-zone p { color: #8b949e; font-size: 14px; }
+        .form-group { margin-top: 20px; }
+        .form-group label { display: block; font-size: 13px; color: #8b949e; margin-bottom: 6px; }
+        .form-group select, .form-group input { background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; padding: 8px 12px; border-radius: 6px; width: 100%; font-size: 14px; }
+        button.primary { background: #238636; color: white; border: none; padding: 12px 24px; border-radius: 6px; cursor: pointer; font-size: 14px; margin-top: 16px; }
+        button.primary:hover { background: #2ea043; }
+        .result { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; margin-top: 20px; }
+        .result.success { border-color: #238636; }
+        .result.error { border-color: #f85149; }
+        #file-input { display: none; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <h1>Divorce Ledger AI</h1>
+        <a href="/">Dashboard</a>
+        <a href="/transactions">Transactions</a>
+        <a href="/upload" class="active">Upload</a>
+        <a href="/assets">Assets</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/categories">Categories</a>
+        <a href="/documents">Documents</a>
+    </nav>
+    <div class="container">
+        <div class="upload-zone" onclick="document.getElementById('file-input').click()">
+            <h2>Upload Financial Document</h2>
+            <p>Drag & drop or click to select a file</p>
+            <p style="margin-top:8px;font-size:12px;">Supported: PDF, XLSX, XLS, CSV, DOCX</p>
+            <input type="file" id="file-input" accept=".pdf,.xlsx,.xls,.csv,.docx,.doc">
+        </div>
+        <div id="selected-file" style="display:none; margin-top:12px; color:#58a6ff;"></div>
+        <div class="form-group">
+            <label>Document Type (auto-detected if not specified)</label>
+            <select id="doc-type">
+                <option value="">Auto-detect</option>
+                <option value="bank_statement">Bank Statement</option>
+                <option value="credit_card">Credit Card Statement</option>
+                <option value="csv">CSV Export</option>
+                <option value="venmo_csv">Venmo CSV</option>
+                <option value="excel">Excel Spreadsheet</option>
+                <option value="word">Word Document</option>
+            </select>
+        </div>
+        <div class="form-group">
+            <label>Owner / Spouse Name</label>
+            <input type="text" id="owner" placeholder="e.g., Husband, Wife, Joint...">
+        </div>
+        <button class="primary" onclick="uploadFile()">Upload & Preview</button>
+        <div id="result"></div>
+    </div>
+    <script>
+        document.getElementById('file-input').addEventListener('change', function(e) {
+            if (e.target.files.length) {
+                document.getElementById('selected-file').style.display = 'block';
+                document.getElementById('selected-file').textContent = 'Selected: ' + e.target.files[0].name;
+            }
+        });
+
+        async function uploadFile() {
+            const fileInput = document.getElementById('file-input');
+            if (!fileInput.files.length) { alert('Please select a file'); return; }
+
+            const formData = new FormData();
+            formData.append('file', fileInput.files[0]);
+            formData.append('mode', 'preview');
+            const docType = document.getElementById('doc-type').value;
+            const owner = document.getElementById('owner').value;
+            if (docType) formData.append('doc_type', docType);
+            if (owner) formData.append('owner', owner);
+
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<div class="result">Uploading and parsing...</div>';
+
+            try {
+                const res = await fetch('/api/upload', { method: 'POST', body: formData });
+                const data = await res.json();
+
+                if (data.error) {
+                    resultDiv.innerHTML = `<div class="result error">Error: ${data.error}</div>`;
+                    return;
+                }
+
+                resultDiv.innerHTML = `
+                    <div class="result success">
+                        <h3>Preview: ${data.total} transactions found</h3>
+                        <p>${data.duplicate_count} potential duplicates detected</p>
+                        <p>Account: ${data.account_info.institution || 'Unknown'} (${data.account_info.account_type || 'unknown'})</p>
+                        <button class="primary" onclick="commitUpload('${data.preview_id}')">Import ${data.total - data.duplicate_count} Transactions</button>
+                    </div>`;
+            } catch(e) {
+                resultDiv.innerHTML = `<div class="result error">Upload failed: ${e.message}</div>`;
+            }
+        }
+
+        async function commitUpload(previewId) {
+            const res = await fetch('/api/upload/commit', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({preview_id: previewId, skip_duplicates: true})
+            });
+            const data = await res.json();
+            const resultDiv = document.getElementById('result');
+            if (data.success) {
+                resultDiv.innerHTML = `<div class="result success">Successfully imported ${data.imported} transactions (${data.skipped} duplicates skipped).</div>`;
+            } else {
+                resultDiv.innerHTML = `<div class="result error">Error: ${data.error}</div>`;
+            }
+        }
+    </script>
+</body>
+</html>

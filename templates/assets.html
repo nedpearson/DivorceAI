@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Divorce Ledger AI - Assets</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; background: #0d1117; color: #c9d1d9; }
+        .nav { background: #161b22; border-bottom: 1px solid #30363d; padding: 12px 24px; display: flex; align-items: center; gap: 24px; }
+        .nav h1 { font-size: 18px; color: #58a6ff; }
+        .nav a { color: #8b949e; text-decoration: none; font-size: 14px; padding: 6px 12px; border-radius: 6px; }
+        .nav a:hover, .nav a.active { color: #c9d1d9; background: #21262d; }
+        .container { max-width: 1200px; margin: 24px auto; padding: 0 24px; }
+        .add-form { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 20px; margin-bottom: 20px; }
+        .add-form h2 { font-size: 16px; margin-bottom: 16px; }
+        .form-row { display: flex; gap: 12px; margin-bottom: 12px; flex-wrap: wrap; }
+        .form-row input, .form-row select { background: #0d1117; border: 1px solid #30363d; color: #c9d1d9; padding: 8px 12px; border-radius: 6px; font-size: 13px; flex: 1; min-width: 150px; }
+        button.primary { background: #238636; color: white; border: none; padding: 10px 20px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+        button.primary:hover { background: #2ea043; }
+        table { width: 100%; border-collapse: collapse; background: #161b22; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+        th { background: #21262d; padding: 10px 12px; text-align: left; font-size: 12px; text-transform: uppercase; color: #8b949e; }
+        td { padding: 10px 12px; border-top: 1px solid #21262d; font-size: 13px; }
+        tr:hover { background: #1c2128; }
+        .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 11px; }
+        .badge.marital { background: rgba(88,166,255,0.2); color: #58a6ff; }
+        .badge.separate { background: rgba(63,185,80,0.2); color: #3fb950; }
+        .total-bar { background: #161b22; border: 1px solid #30363d; border-radius: 8px; padding: 16px 20px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: center; }
+        .total-bar .value { font-size: 24px; font-weight: bold; color: #58a6ff; }
+        .delete-btn { background: none; border: none; color: #f85149; cursor: pointer; font-size: 12px; }
+    </style>
+</head>
+<body>
+    <nav class="nav">
+        <h1>Divorce Ledger AI</h1>
+        <a href="/">Dashboard</a>
+        <a href="/transactions">Transactions</a>
+        <a href="/upload">Upload</a>
+        <a href="/assets" class="active">Assets</a>
+        <a href="/analysis">Analysis</a>
+        <a href="/categories">Categories</a>
+        <a href="/documents">Documents</a>
+    </nav>
+    <div class="container">
+        <div class="total-bar">
+            <span>Total Asset Value</span>
+            <span class="value" id="total-value">$0.00</span>
+        </div>
+        <div class="add-form">
+            <h2>Add Asset</h2>
+            <div class="form-row">
+                <input type="text" id="asset-name" placeholder="Asset name">
+                <select id="asset-type">
+                    <option value="real_estate">Real Estate</option>
+                    <option value="vehicle">Vehicle</option>
+                    <option value="bank_account">Bank Account</option>
+                    <option value="investment">Investment</option>
+                    <option value="retirement">Retirement Account</option>
+                    <option value="business">Business Interest</option>
+                    <option value="personal_property">Personal Property</option>
+                    <option value="other">Other</option>
+                </select>
+                <input type="number" id="asset-value" placeholder="Estimated value" step="0.01">
+            </div>
+            <div class="form-row">
+                <input type="text" id="asset-owner" placeholder="Owner">
+                <select id="asset-classification">
+                    <option value="marital">Marital</option>
+                    <option value="separate">Separate</option>
+                    <option value="disputed">Disputed</option>
+                </select>
+                <input type="date" id="asset-date" placeholder="Acquisition date">
+            </div>
+            <div class="form-row">
+                <input type="text" id="asset-desc" placeholder="Description / notes" style="flex:3">
+            </div>
+            <button class="primary" onclick="addAsset()">Add Asset</button>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Asset</th>
+                    <th>Type</th>
+                    <th>Est. Value</th>
+                    <th>Owner</th>
+                    <th>Classification</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody id="tbody"></tbody>
+        </table>
+    </div>
+    <script>
+        async function loadAssets() {
+            const res = await fetch('/api/assets');
+            const assets = await res.json();
+            const total = assets.reduce((sum, a) => sum + (a.estimated_value||0), 0);
+            document.getElementById('total-value').textContent = '$' + total.toLocaleString(undefined,{minimumFractionDigits:2});
+            document.getElementById('tbody').innerHTML = assets.map(a => `
+                <tr>
+                    <td>${a.asset_name}</td>
+                    <td>${a.asset_type}</td>
+                    <td>$${(a.estimated_value||0).toLocaleString(undefined,{minimumFractionDigits:2})}</td>
+                    <td>${a.owner||''}</td>
+                    <td><span class="badge ${a.marital_or_separate}">${a.marital_or_separate}</span></td>
+                    <td><button class="delete-btn" onclick="deleteAsset(${a.id})">Delete</button></td>
+                </tr>
+            `).join('');
+        }
+        async function addAsset() {
+            const data = {
+                asset_name: document.getElementById('asset-name').value,
+                asset_type: document.getElementById('asset-type').value,
+                estimated_value: parseFloat(document.getElementById('asset-value').value) || 0,
+                owner: document.getElementById('asset-owner').value,
+                marital_or_separate: document.getElementById('asset-classification').value,
+                acquisition_date: document.getElementById('asset-date').value,
+                description: document.getElementById('asset-desc').value,
+            };
+            if (!data.asset_name) { alert('Asset name is required'); return; }
+            await fetch('/api/assets', {method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify(data)});
+            document.getElementById('asset-name').value = '';
+            document.getElementById('asset-value').value = '';
+            document.getElementById('asset-owner').value = '';
+            document.getElementById('asset-desc').value = '';
+            loadAssets();
+        }
+        async function deleteAsset(id) {
+            if (confirm('Delete this asset?')) {
+                await fetch('/api/assets/' + id, {method:'DELETE'});
+                loadAssets();
+            }
+        }
+        loadAssets();
+    </script>
+</body>
+</html>

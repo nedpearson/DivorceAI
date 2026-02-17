@@ -1,0 +1,39 @@
+{
+  "service": {
+    "name": "Divorce Ledger AI",
+    "description": "Divorce financial ledger tool for tracking assets, income, expenses, spousal spending, and hidden funds - generates forensic reports for divorce proceedings.",
+    "category": "apps",
+    "tags": ["divorce", "ledger", "forensic", "finance", "flask", "assets"],
+    "tech_stack": ["python", "flask", "sqlite", "pdfplumber"],
+    "dependencies": [],
+    "config_paths": [],
+    "port": 3005,
+    "local_url": "http://localhost:3005",
+    "healthcheck_url": "http://localhost:3005/health",
+    "working_directory": ".",
+    "start_command": "python app.py --port=3005",
+    "stop_command": "",
+    "restart_command": "",
+    "env_overrides": {
+      "PORT": "3005"
+    },
+    "database_id": null,
+    "database_connection_string": "sqlite:///data/divorce_ledger.db",
+    "database_schema_overview": "Tables: accounts, documents, transactions, categories, category_rules, audit_log, proof_links, assets, case_notes, saved_filters"
+  },
+  "database": {
+    "database_name": "divorce_ledger",
+    "type": "sqlite",
+    "host": "localhost",
+    "port": null,
+    "username_env": null,
+    "password_env": null,
+    "connection_string": "sqlite:///data/divorce_ledger.db",
+    "schema_overview": "Tables: accounts, documents, transactions, categories(20), category_rules(25), audit_log, proof_links, assets, case_notes, saved_filters"
+  },
+  "keys": [],
+  "requested_port": 3005,
+  "auto_assign_port": false,
+  "auto_create_db": false,
+  "meta": {}
+}
